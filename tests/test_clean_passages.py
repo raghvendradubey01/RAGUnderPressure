@@ -2,6 +2,7 @@ import unittest
 
 from scripts.clean_passages import (
     clean_records,
+    collapse_consecutive_duplicate_lines,
     find_repeated_marginalia,
     normalize_wrapped_lines,
     rejoin_hyphenated_words,
@@ -11,6 +12,22 @@ from scripts.clean_passages import (
 class CleaningTests(unittest.TestCase):
     def test_hyphenated_word(self):
         self.assertEqual(rejoin_hyphenated_words("photo-\nsynthesis"), "photosynthesis")
+
+    def test_consecutive_duplicate_lines_are_collapsed(self):
+        self.assertEqual(
+            collapse_consecutive_duplicate_lines(
+                "Five Kingdom Classification.\nFive Kingdom Classification.\n\nAnimalia."
+            ),
+            "Five Kingdom Classification.\n\nAnimalia.",
+        )
+
+    def test_nonconsecutive_repetition_is_preserved(self):
+        self.assertEqual(
+            collapse_consecutive_duplicate_lines(
+                "Animalia.\nOther content.\nAnimalia."
+            ),
+            "Animalia.\nOther content.\nAnimalia.",
+        )
 
     def test_wrap_and_paragraph_boundary(self):
         self.assertEqual(
