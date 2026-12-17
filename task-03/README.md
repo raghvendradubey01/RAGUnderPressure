@@ -22,15 +22,17 @@ reading order in complex multi-column pages.
 Use Python 3.12.10 and the upstream Starter Pack setup. Keep the 32 PDFs and
 all generated JSONL files local; do not commit them.
 
-From the RAGUnderPressure project root:
+The dataset is stored beside this repository at
+`C:\\Users\\HP\\Downloads\\NCERT_RAG_DATA`. From the RAGUnderPressure
+project root, pass its relative path explicitly:
 
-```sh
-python scripts/extract_pages.py --document-id kebo108 --output generated/task03-chapter.jsonl
-python scripts/extract_pages.py --output generated/task03-baseline.jsonl
+```powershell
+python scripts/extract_pages.py --dataset-root ..\\NCERT_RAG_DATA --document-id kebo108 --output generated/task03-chapter.jsonl
+python scripts/extract_pages.py --dataset-root ..\\NCERT_RAG_DATA --output generated/task03-baseline.jsonl
 python scripts/validate_retrieval.py --passages generated/task03-baseline.jsonl
 python scripts/clean_passages.py --input generated/task03-baseline.jsonl --output generated/task03-improved.jsonl
 python scripts/validate_retrieval.py --passages generated/task03-improved.jsonl
-python -m unittest tests.test_clean_passages -v
+python -m unittest discover -s tests -p "test_clean_passages.py" -v
 ```
 
 ## Verification still required on the real corpus
