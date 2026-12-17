@@ -9,17 +9,17 @@ from collections import Counter
 from pathlib import Path
 
 HEADING = re.compile(
-    r"^(?:chapter\\s+\\d+|contents|preface|index|"
-    r"[0-9]+(?:\\.[0-9]+)*\\s+\\S.*)$",
+    r"^(?:chapter\s+\d+|contents|preface|index|"
+    r"[0-9]+(?:\.[0-9]+)*\s+\S.*)$",
     re.IGNORECASE,
 )
-LIST_ITEM = re.compile(r"^(?:[•●▪*-]\\s+|\\(?[0-9]+[.)]\\s+)")
+LIST_ITEM = re.compile(r"^(?:[•●▪*-]\s+|\(?[0-9]+[.)]\s+)")
 
 
 def normalize_line(line: str) -> str:
     value = unicodedata.normalize("NFKC", line).casefold()
-    value = re.sub(r"\\s+", " ", value).strip()
-    return re.sub(r"\\d+", "#", value)
+    value = re.sub(r"\s+", " ", value).strip()
+    return re.sub(r"\d+", "#", value)
 
 
 def find_repeated_marginalia(records: list[dict], min_pages: int = 3) -> set[str]:
@@ -38,7 +38,7 @@ def remove_repeated_marginalia(text: str, repeated: set[str]) -> str:
     lines = text.splitlines()
     nonempty = [index for index, line in enumerate(lines) if line.strip()]
     edge_indexes = set(nonempty[:3] + nonempty[-3:])
-    return "\\n".join(
+    return "\n".join(
         line for index, line in enumerate(lines)
         if not (index in edge_indexes and normalize_line(line) in repeated)
     )
@@ -46,7 +46,7 @@ def remove_repeated_marginalia(text: str, repeated: set[str]) -> str:
 
 def rejoin_hyphenated_words(text: str) -> str:
     """Undo a line-break hyphen only when the next line starts lowercase."""
-    return re.sub(r"(?<=[A-Za-z])-[ \\t]*\\n[ \\t]*(?=[a-z])", "", text)
+    return re.sub(r"(?<=[A-Za-z])-[ \t]*\n[ \t]*(?=[a-z])", "", text)
 
 
 def is_heading(line: str) -> bool:
@@ -65,11 +65,11 @@ def is_heading(line: str) -> bool:
 
 def normalize_wrapped_lines(text: str) -> str:
     """Join visual line wraps without crossing headings, lists or sentence ends."""
-    paragraphs = re.split(r"\\n\\s*\\n", text.strip())
+    paragraphs = re.split(r"\n\s*\n", text.strip())
     output: list[str] = []
 
     for paragraph in paragraphs:
-        lines = [re.sub(r"\\s+", " ", line).strip() for line in paragraph.splitlines()]
+        lines = [re.sub(r"\s+", " ", line).strip() for line in paragraph.splitlines()]
         lines = [line for line in lines if line]
         current = ""
 
@@ -77,8 +77,11 @@ def normalize_wrapped_lines(text: str) -> str:
             if is_heading(line) or LIST_ITEM.match(line):
                 if current:
                     output.append(current)
-                output.append(line) if is_heading(line) else None
-                current = "" if is_heading(line) else line
+                if is_heading(line):
+                    output.append(line)
+                    current = ""
+                else:
+                    current = line
                 continue
 
             if not current:
@@ -94,7 +97,7 @@ def normalize_wrapped_lines(text: str) -> str:
         if current:
             output.append(current)
 
-    return "\\n\\n".join(output)
+    return "\n\n".join(output)
 
 
 def clean_records(records: list[dict]) -> list[dict]:
@@ -127,9 +130,9 @@ def read_jsonl(path: Path) -> list[dict]:
 
 def write_jsonl(rows: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\\n") as stream:
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
         for row in rows:
-            stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\\n")
+            stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
 def main() -> int:
