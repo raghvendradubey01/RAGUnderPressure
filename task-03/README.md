@@ -9,9 +9,9 @@ A conservative, dependency-free post-processor for the baseline JSONL from
    non-empty lines across multiple passages and removes only those lines at
    page edges. This avoids deleting a matching phrase from the body.
 2. **Broken hyphenation:** joins alphabetic words split by a line-end hyphen
-   (for example, `photo-\\nsynthesis` → `photosynthesis`).
-3. **Visual line wraps:** joins wrapped sentences while retaining blank-line
-   paragraph boundaries, likely headings, and list starts.
+   (for example, the two lines `photo-` and `synthesis` become `photosynthesis`).
+3. **Visual line wraps:** joins wrapped text while retaining blank-line paragraph
+   boundaries, headings, sentence endings, and list starts.
 
 The code keeps `passage_id`, `document_id`, `physical_page_number`, and
 `source_page_ids` unchanged. It does not perform OCR and cannot reconstruct
@@ -30,11 +30,10 @@ python scripts/extract_pages.py --output generated/task03-baseline.jsonl
 python scripts/validate_retrieval.py --passages generated/task03-baseline.jsonl
 python scripts/clean_passages.py --input generated/task03-baseline.jsonl --output generated/task03-improved.jsonl
 python scripts/validate_retrieval.py --passages generated/task03-improved.jsonl
+python -m unittest tests.test_clean_passages -v
 ```
 
-The cleaner is already available at `scripts/clean_passages.py` on this branch.
-
-## Important verification still required
+## Verification still required on the real corpus
 
 Run against the actual downloaded PDFs. Inspect the baseline and improved
 versions of at least two passages side-by-side with their source pages. Confirm
