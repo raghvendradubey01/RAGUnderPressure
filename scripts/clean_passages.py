@@ -44,6 +44,19 @@ def remove_repeated_marginalia(text: str, repeated: set[str]) -> str:
     )
 
 
+def collapse_consecutive_duplicate_lines(text: str) -> str:
+    """Collapse adjacent identical extracted lines without deduplicating across paragraphs."""
+    output: list[str] = []
+    previous_key: str | None = None
+    for line in text.splitlines():
+        key = re.sub(r"\s+", " ", line).strip()
+        if key and key == previous_key:
+            continue
+        output.append(line)
+        previous_key = key if key else None
+    return "\n".join(output)
+
+
 def rejoin_hyphenated_words(text: str) -> str:
     """Undo a line-break hyphen only when the next line starts lowercase."""
     return re.sub(r"(?<=[A-Za-z])-[ \t]*\n[ \t]*(?=[a-z])", "", text)
@@ -106,6 +119,7 @@ def clean_records(records: list[dict]) -> list[dict]:
     for record in records:
         item = dict(record)
         text = remove_repeated_marginalia(item["text"], repeated)
+        text = collapse_consecutive_duplicate_lines(text)
         text = rejoin_hyphenated_words(text)
         text = normalize_wrapped_lines(text)
         if text.strip():
