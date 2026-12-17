@@ -32,8 +32,7 @@ python scripts/clean_passages.py --input generated/task03-baseline.jsonl --outpu
 python scripts/validate_retrieval.py --passages generated/task03-improved.jsonl
 ```
 
-Copy `clean_passages.py` from this repository into the root project's
-`scripts/` directory before running the final two commands.
+The cleaner is already available at `scripts/clean_passages.py` on this branch.
 
 ## Important verification still required
 
