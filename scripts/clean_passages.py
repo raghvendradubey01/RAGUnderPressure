@@ -8,37 +8,45 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-HEADING = re.compile(r"^(?:chapter\s+\d+|contents|preface|index|[0-9]+(?:\.[0-9]+)*\s+\S.*)$", re.I)
+HEADING = re.compile(
+    r"^(?:chapter\\s+\\d+|contents|preface|index|"
+    r"[0-9]+(?:\\.[0-9]+)*\\s+\\S.*)$",
+    re.IGNORECASE,
+)
+LIST_ITEM = re.compile(r"^(?:[•●▪*-]\\s+|\\(?[0-9]+[.)]\\s+)")
 
 
 def normalize_line(line: str) -> str:
     value = unicodedata.normalize("NFKC", line).casefold()
-    value = re.sub(r"\s+", " ", value).strip()
-    return re.sub(r"\d+", "#", value)
+    value = re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\\d+", "#", value)
 
 
 def find_repeated_marginalia(records: list[dict], min_pages: int = 3) -> set[str]:
+    """Find normalized lines repeated near page edges on multiple pages."""
     occurrences: Counter[str] = Counter()
     for record in records:
         lines = [line.strip() for line in record["text"].splitlines() if line.strip()]
-        occurrences.update({normalize_line(line) for line in lines[:3] + lines[-3:] if len(line) >= 4})
+        edge_lines = lines[:3] + lines[-3:]
+        occurrences.update({normalize_line(line) for line in edge_lines if len(line) >= 4})
     threshold = max(min_pages, (len(records) + 4) // 5)
     return {line for line, count in occurrences.items() if count >= threshold}
 
 
 def remove_repeated_marginalia(text: str, repeated: set[str]) -> str:
+    """Remove detected furniture only from the first/last three non-empty lines."""
     lines = text.splitlines()
-    last = len(lines) - 1
-    kept = []
-    for index, line in enumerate(lines):
-        if (index < 3 or index >= max(0, last - 2)) and normalize_line(line) in repeated:
-            continue
-        kept.append(line)
-    return "\n".join(kept)
+    nonempty = [index for index, line in enumerate(lines) if line.strip()]
+    edge_indexes = set(nonempty[:3] + nonempty[-3:])
+    return "\\n".join(
+        line for index, line in enumerate(lines)
+        if not (index in edge_indexes and normalize_line(line) in repeated)
+    )
 
 
 def rejoin_hyphenated_words(text: str) -> str:
-    return re.sub(r"(?<=[A-Za-z])-[ \t]*\n[ \t]*(?=[a-z])", "", text)
+    """Undo a line-break hyphen only when the next line starts lowercase."""
+    return re.sub(r"(?<=[A-Za-z])-[ \\t]*\\n[ \\t]*(?=[a-z])", "", text)
 
 
 def is_heading(line: str) -> bool:
@@ -48,34 +56,45 @@ def is_heading(line: str) -> bool:
     if HEADING.match(stripped) or stripped.endswith(":"):
         return True
     letters = [char for char in stripped if char.isalpha()]
-    return len(stripped) <= 100 and bool(letters) and sum(c.isupper() for c in letters) / len(letters) > 0.8
+    return (
+        len(stripped) <= 100
+        and bool(letters)
+        and sum(char.isupper() for char in letters) / len(letters) > 0.8
+    )
 
 
 def normalize_wrapped_lines(text: str) -> str:
-    paragraphs = re.split(r"\n\s*\n", text.strip())
-    output = []
+    """Join visual line wraps without crossing headings, lists or sentence ends."""
+    paragraphs = re.split(r"\\n\\s*\\n", text.strip())
+    output: list[str] = []
+
     for paragraph in paragraphs:
-        lines = [re.sub(r"\s+", " ", line).strip() for line in paragraph.splitlines()]
+        lines = [re.sub(r"\\s+", " ", line).strip() for line in paragraph.splitlines()]
         lines = [line for line in lines if line]
-        if not lines:
-            continue
-        if any(is_heading(line) for line in lines):
-            output.extend(lines)
-            continue
-        merged = lines[0]
-        for line in lines[1:]:
-            if re.match(r"^(?:[•●▪*-]\s+|\(?[0-9]+[.)]\s+)", line):
-                output.append(merged)
-                merged = line
-            elif merged.endswith(("-", "—")) or re.match(r"^[a-z]", line):
-                merged += " " + line
-            elif merged.endswith((".", "!", "?", ":", ";")):
-                output.append(merged)
-                merged = line
+        current = ""
+
+        for line in lines:
+            if is_heading(line) or LIST_ITEM.match(line):
+                if current:
+                    output.append(current)
+                output.append(line) if is_heading(line) else None
+                current = "" if is_heading(line) else line
+                continue
+
+            if not current:
+                current = line
+            elif current.endswith("-"):
+                current = current[:-1] + line
+            elif current.endswith(("—", ".", "!", "?", ":", ";")):
+                output.append(current)
+                current = line
             else:
-                merged += " " + line
-        output.append(merged)
-    return "\n\n".join(output)
+                current += " " + line
+
+        if current:
+            output.append(current)
+
+    return "\\n\\n".join(output)
 
 
 def clean_records(records: list[dict]) -> list[dict]:
@@ -108,9 +127,9 @@ def read_jsonl(path: Path) -> list[dict]:
 
 def write_jsonl(rows: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as stream:
+    with path.open("w", encoding="utf-8", newline="\\n") as stream:
         for row in rows:
-            stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+            stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\\n")
 
 
 def main() -> int:
