@@ -1,6 +1,6 @@
 import unittest
 
-from clean_passages import (
+from scripts.clean_passages import (
     find_repeated_marginalia,
     rejoin_hyphenated_words,
     normalize_wrapped_lines,
@@ -10,19 +10,19 @@ from clean_passages import (
 
 class CleaningTests(unittest.TestCase):
     def test_hyphenated_word(self):
-        self.assertEqual(rejoin_hyphenated_words("photo-\\nsynthesis"), "photosynthesis")
+        self.assertEqual(rejoin_hyphenated_words("photo-\nsynthesis"), "photosynthesis")
 
     def test_wrap_and_paragraph_boundary(self):
         self.assertEqual(
-            normalize_wrapped_lines("Cells contain many\\norganelles.\\n\\nThey perform functions."),
-            "Cells contain many organelles.\\n\\nThey perform functions.",
+            normalize_wrapped_lines("Cells contain many\norganelles.\n\nThey perform functions."),
+            "Cells contain many organelles.\n\nThey perform functions.",
         )
 
-    def test_repeated_footer_only_removed_at_edge(self):
+    def test_repeated_footer_detection(self):
         records = [
-            {"text": "Cell Biology\\nUseful content\\nReprint 2025"},
-            {"text": "Genetics\\nMore content\\nReprint 2025"},
-            {"text": "Evolution\\nOther content\\nReprint 2025"},
+            {"text": "Cell Biology\nUseful content\nReprint 2025"},
+            {"text": "Genetics\nMore content\nReprint 2025"},
+            {"text": "Evolution\nOther content\nReprint 2025"},
         ]
         repeated = find_repeated_marginalia(records)
         self.assertIn("reprint #", repeated)
@@ -33,7 +33,7 @@ class CleaningTests(unittest.TestCase):
             "document_id": "kebo108",
             "physical_page_number": 1,
             "source_page_ids": ["official-page-1"],
-            "text": "A photo-\\nsynthesis process.",
+            "text": "A photo-\nsynthesis process.",
         }
         result = clean_records([row])[0]
         self.assertEqual(result["passage_id"], row["passage_id"])
