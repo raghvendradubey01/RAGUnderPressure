@@ -10,46 +10,46 @@ from scripts.clean_passages import (
 
 class CleaningTests(unittest.TestCase):
     def test_hyphenated_word(self):
-        self.assertEqual(rejoin_hyphenated_words("photo-\\nsynthesis"), "photosynthesis")
+        self.assertEqual(rejoin_hyphenated_words("photo-\nsynthesis"), "photosynthesis")
 
     def test_wrap_and_paragraph_boundary(self):
         self.assertEqual(
-            normalize_wrapped_lines("Cells contain many\\norganelles.\\n\\nThey perform functions."),
-            "Cells contain many organelles.\\n\\nThey perform functions.",
+            normalize_wrapped_lines("Cells contain many\norganelles.\n\nThey perform functions."),
+            "Cells contain many organelles.\n\nThey perform functions.",
         )
 
     def test_sentence_boundary_is_not_joined(self):
         self.assertEqual(
-            normalize_wrapped_lines("Cells are living units.\\nThey contain organelles."),
-            "Cells are living units.\\n\\nThey contain organelles.",
+            normalize_wrapped_lines("Cells are living units.\nThey contain organelles."),
+            "Cells are living units.\n\nThey contain organelles.",
         )
 
     def test_heading_inside_paragraph_is_preserved(self):
         self.assertEqual(
-            normalize_wrapped_lines("CHAPTER 8\\nCells are the basic\\nunits of life."),
-            "CHAPTER 8\\n\\nCells are the basic units of life.",
+            normalize_wrapped_lines("CHAPTER 8\nCells are the basic\nunits of life."),
+            "CHAPTER 8\n\nCells are the basic units of life.",
         )
 
     def test_list_items_are_not_joined(self):
         self.assertEqual(
-            normalize_wrapped_lines("Functions include\\n1. Growth\\n2. Repair"),
-            "Functions include\\n\\n1. Growth\\n\\n2. Repair",
+            normalize_wrapped_lines("Functions include\n1. Growth\n2. Repair"),
+            "Functions include\n\n1. Growth\n\n2. Repair",
         )
 
     def test_repeated_footer_detection(self):
         records = [
-            {"text": "Cell Biology\\nUseful content\\nReprint 2025"},
-            {"text": "Genetics\\nMore content\\nReprint 2025"},
-            {"text": "Evolution\\nOther content\\nReprint 2025"},
+            {"text": "Cell Biology\nUseful content\nReprint 2025"},
+            {"text": "Genetics\nMore content\nReprint 2025"},
+            {"text": "Evolution\nOther content\nReprint 2025"},
         ]
         repeated = find_repeated_marginalia(records)
         self.assertIn("reprint #", repeated)
 
     def test_repeated_footer_removed_at_edge(self):
         records = [
-            {"text": "Cell Biology\\nUseful content\\nReprint 2025"},
-            {"text": "Genetics\\nMore content\\nReprint 2025"},
-            {"text": "Evolution\\nOther content\\nReprint 2025"},
+            {"text": "Cell Biology\nUseful content\nReprint 2025"},
+            {"text": "Genetics\nMore content\nReprint 2025"},
+            {"text": "Evolution\nOther content\nReprint 2025"},
         ]
         result = clean_records(records)
         self.assertTrue(all("Reprint 2025" not in row["text"] for row in result))
@@ -60,7 +60,7 @@ class CleaningTests(unittest.TestCase):
             "document_id": "kebo108",
             "physical_page_number": 1,
             "source_page_ids": ["official-page-1"],
-            "text": "A photo-\\nsynthesis process.",
+            "text": "A photo-\nsynthesis process.",
         }
         result = clean_records([row])[0]
         self.assertEqual(result["passage_id"], row["passage_id"])
